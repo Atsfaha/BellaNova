@@ -11,7 +11,7 @@ paiement réel n'est effectué. Le backend (Supabase + Stripe) est construit ét
 1. Remise en ordre du code, sans changement visible ✅
 2. Base de données Supabase (tables, sécurité RLS, rôles) ✅ — voir [supabase/README.md](supabase/README.md)
 3. Branchement du site public (catalogue, comptes, newsletter…) ✅
-4. Back-office d'administration
+4. Back-office d'administration ✅ — adresse : `/admin/`
 5. Commande et paiement Stripe en mode test
 6. Tests, sécurité, documentation complète
 
@@ -27,6 +27,7 @@ paiement réel n'est effectué. Le backend (Supabase + Stripe) est construit ét
 | `public/js/app.js` | Pages, panier, compte, commande test ; catalogue d'exemple tant qu'aucun produit n'est publié |
 | `public/js/i18n.js` | Traductions anglaises (le français reste la langue par défaut) |
 | `public/photos/` | Photos des produits et des bannières |
+| `admin/index.html`, `src/admin/` | Back-office : tableau de bord, produits, stocks, photos, commandes, clients, newsletter, contenus, réglages |
 | `netlify.toml` | Réglages de déploiement Netlify et en-têtes de sécurité |
 | `.github/workflows/ci.yml` | Vérification automatique du build à chaque envoi sur GitHub |
 
@@ -52,3 +53,32 @@ puis choisir la branche principale.
 Aucune clé secrète ne doit être enregistrée dans ce dépôt. Les fichiers `.env` sont ignorés par Git.
 La liste des variables nécessaires est dans [.env.example](.env.example).
 Les clés seront saisies dans Netlify (Site configuration › Environment variables).
+
+## Back-office (administration)
+
+Adresse : `https://<votre-site>/admin/`. Seuls les comptes au rôle **Équipe** ou **Administrateur** y accèdent
+(voir [supabase/README.md](supabase/README.md) pour créer le premier administrateur).
+
+| Rubrique | Ce que l'on y fait |
+| --- | --- |
+| Tableau de bord | Commandes à préparer, ventes du mois, stocks bas, retours, messages, abonnés |
+| Commandes | Détail, passage en préparation / expédiée / livrée, numéro de suivi, annulation (stock remis en vente) |
+| Retours | Demandes de rétractation des clientes et leur suivi |
+| Promotions, Codes promo | Remises en % programmées, codes avec plafond d'utilisation |
+| Produits | Fiche, prix, prix barré, tailles et couleurs, stock (historique), photos, publication, collections |
+| Catégories, Marques, Collections | Organisation du catalogue, ordre d'affichage |
+| Livraison | Tarifs (dont seuil de livraison offerte), transporteurs (lien de suivi), zones |
+| Clients, Newsletter, Messages | Comptes et rôles, abonnés (export CSV, désinscription, effacement), messages du formulaire |
+| Contenus | Pages, FAQ, bannières, liens, textes FR / EN |
+| Réglages | Boutique, mode aperçu, contact, mentions légales, TVA, réseaux sociaux, e-mails |
+| Journal | Qui a modifié quoi et quand |
+
+Tout ce qui est enregistré apparaît sur le site public au prochain chargement de page, sans toucher au code.
+
+## Tests
+
+```bash
+npm test          # conversion du catalogue
+npm run test:db   # 37 vérifications de sécurité et de stock (PostgreSQL 16 local)
+npm run build     # build de production
+```

@@ -5,7 +5,6 @@ set -euo pipefail
 DB=${TEST_DB:-bellanova_test}
 cd "$(dirname "$0")/.."
 dropdb --if-exists "$DB"
-psql -q -d postgres -c "drop role if exists anon; drop role if exists authenticated; drop role if exists service_role;"
 createdb "$DB"
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/supabase_shim.sql
 for f in supabase/migrations/*.sql supabase/seed.sql; do

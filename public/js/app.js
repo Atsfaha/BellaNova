@@ -153,7 +153,8 @@ const PRODUCTS=REAL?DB.catalog.products:SAMPLE_PRODUCTS;
 if(REAL){Object.assign(PHOTOS,DB.catalog.photos);DB.catalog.illustrative.forEach(u=>ILLUSTRATIVE.add(u))}
 const BRANDS=[...new Set(PRODUCTS.map(p=>p.brand))].sort();
 const byId=i=>PRODUCTS.find(p=>String(p.id)===String(i));
-const find=n=>PRODUCTS.find(p=>p.name.startsWith(n));
+/* Visuels décoratifs de l'accueil et du menu : toujours tirés des illustrations d'origine. */
+const find=n=>SAMPLE_PRODUCTS.find(p=>p.name.startsWith(n));
 const slug=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
 /* ================= État ================= */
@@ -471,7 +472,7 @@ function route(){
 }
 function rerender(){const y=scrollY;route();scrollTo(0,y)}
 function goSlide(i){const s=document.querySelectorAll('.slide');if(!s.length)return;slideIdx=(i+s.length)%s.length;s.forEach((x,j)=>x.classList.toggle('on',j===slideIdx));document.querySelectorAll('.dots button').forEach((x,j)=>x.classList.toggle('on',j===slideIdx))}
-window.addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{route();scrollTo(0,0);if(view()==='compte')refreshAccount()});
 window.addEventListener('scroll',()=>$('hdr').classList.toggle('scrolled',scrollY>40),{passive:true});
 let tk=0;setInterval(()=>{const s=$('ticker').children;tk=(tk+1)%s.length;[...s].forEach((x,i)=>x.classList.toggle('on',i===tk))},4000);
 

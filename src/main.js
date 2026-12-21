@@ -70,6 +70,7 @@ async function loadAddresses() {
 }
 
 /* ---------- API utilisée par app.js ---------- */
+let BN_cancelCart = () => {};
 const BN = {
   enabled: !!sb,
   user: null,
@@ -88,7 +89,7 @@ const BN = {
     BN.user = await loadProfile(data.user);
     return BN.user;
   },
-  async signOut() { await sb.auth.signOut(); BN.user = null; },
+  async signOut() { BN_cancelCart(); BN.user = null; await sb.auth.signOut(); },
   async resetPassword(em) {
     const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: `${ORIGIN}/?reset=1` });
     if (error) throw new Error(friendly(error));
@@ -127,10 +128,12 @@ const BN = {
   },
   saveCart: (() => {
     let t;
+    BN_cancelCart = () => clearTimeout(t);
     return (items) => {
       if (!BN.user) return;
       clearTimeout(t);
-      t = setTimeout(() => sb.from('carts').upsert({ user_id: BN.user.id, items: items.filter((l) => /^[0-9a-f-]{36}$/.test(l.pid)).slice(0, 50) }), 600);
+      const uid = BN.user.id, list = items.filter((l) => /^[0-9a-f-]{36}$/.test(l.pid)).slice(0, 50);
+      t = setTimeout(() => { sb.from('carts').upsert({ user_id: uid, items: list }).then(() => {}, () => {}); }, 600);
     };
   })(),
   async requestReturn(orderId, reason) {
