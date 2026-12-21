@@ -6,6 +6,11 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Fonctions serveur (paiement, webhook Stripe, e-mails, suppression de compte) : netlify/functions
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
 # En-têtes de sécurité appliqués à toutes les pages.
 [[headers]]
   for = "/*"

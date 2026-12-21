@@ -1,5 +1,5 @@
 /* Écrans spécifiques : tableau de bord, commandes, retours, clients, newsletter, messages, réglages. */
-import { sb, $, $$, esc, eur, date, toast, fail, ok, pill, STATUS, isAdmin, ctx } from './lib.js';
+import { sb, $, $$, esc, eur, date, toast, fail, ok, pill, STATUS, isAdmin, ctx, api } from './lib.js';
 import { listView, fieldHTML, readField } from './crud.js';
 
 const T = (k, label, extra = {}) => ({ k, label, ...extra });
@@ -77,18 +77,38 @@ export async function orderDetail(el, id) {
     <div class="actions fld full"><button class="btn line sm" ${carriers.length ? '' : 'disabled'}>Enregistrer l’envoi et passer en « Expédiée »</button>${carriers.length ? '' : '<span class="muted small">Ajoutez d’abord un transporteur.</span>'}</div></form></div>
   <div class="panel"><h3>Paiement et remboursement</h3><p class="small">${o.paid_at ? 'Payée le ' + date(o.paid_at, true) : 'Non payée'}${o.stripe_payment_intent_id ? ' · Stripe ' + esc(o.stripe_payment_intent_id) : ''}</p>
     ${o.refunds.map((r) => `<p class="small">Remboursement ${eur(r.amount_cents)} · ${esc(r.status)} · ${date(r.created_at)}</p>`).join('')}
-    <p class="muted small">Les remboursements passeront par Stripe dès que le paiement en ligne sera configuré (étape suivante).</p></div>
+    ${o.stripe_payment_intent_id && o.total_cents > o.refunded_cents && isAdmin() ? `<form id="refundf" class="fields" style="margin-top:12px"><div class="fld"><label for="ra">Montant à rembourser (€)</label><input id="ra" required inputmode="decimal" value="${((o.total_cents - o.refunded_cents) / 100).toFixed(2).replace('.', ',')}"></div>
+    <div class="fld"><label for="rr">Motif (facultatif)</label><input id="rr" maxlength="300"></div>
+    <div class="actions fld full"><button class="btn line sm">Rembourser via Stripe</button><span class="muted small">Le stock n’est pas modifié : annulez la commande pour remettre les articles en vente.</span></div></form>` : ''}
+    ${o.stripe_payment_intent_id ? '' : '<p class="muted small">Aucun paiement Stripe pour cette commande.</p>'}</div>
   <div class="panel"><h3>Historique</h3><div class="timeline">${o.events.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((e) => `<div><b style="font-weight:500">${esc((STATUS[e.status] || [e.status])[0])}</b> · ${date(e.created_at, true)}${e.note ? '<br><span class="muted">' + esc(e.note) + '</span>' : ''}</div>`).join('') || '<p class="muted small">—</p>'}</div></div>`;
   const reload = () => orderDetail(el, id);
+  /* E-mail à la cliente après un changement de statut (si le service d'e-mail est configuré) */
+  const mail = async (kind, note) => {
+    try { const r = await api('/api/admin/order', { action: 'notify', order_id: id, kind, note }); return r.sent ? ' · e-mail envoyé' : ' · e-mail non envoyé (service d’e-mail non configuré)'; }
+    catch { return ' · e-mail non envoyé'; }
+  };
   $$('[data-st]', el).forEach((b) => b.addEventListener('click', async () => {
     const r = await sb.rpc('set_order_status', { p_order: id, p_status: b.dataset.st, p_note: null, p_notify: true });
-    if (r.error) return fail(r.error); toast('Statut mis à jour'); reload();
+    if (r.error) return fail(r.error);
+    toast('Statut mis à jour' + await mail(b.dataset.st === 'shipped' ? 'shipped' : 'status')); reload();
   }));
+  const refundF = $('#refundf', el);
+  if (refundF) refundF.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cents = Math.round(parseFloat($('#ra', el).value.replace(',', '.')) * 100);
+    if (!Number.isInteger(cents) || cents < 1) return toast('Montant invalide');
+    if (!confirm(`Rembourser ${eur(cents)} à la cliente via Stripe ? Cette action est définitive.`)) return;
+    try {
+      const r = await api('/api/admin/order', { action: 'refund', order_id: id, amount_cents: cents, reason: $('#rr', el).value.trim() });
+      toast(r.refund.status === 'succeeded' ? 'Remboursement effectué' : 'Remboursement en cours de traitement par Stripe'); reload();
+    } catch (err) { toast(err.message); }
+  });
   $('#cancel', el).addEventListener('click', async () => {
     const note = prompt('Annuler la commande ? Le stock sera remis en vente.\nMotif (facultatif) :');
     if (note === null) return;
     const r = await sb.rpc('cancel_order', { p_order: id, p_note: note || null });
-    if (r.error) return fail(r.error); toast('Commande annulée, stock remis en vente'); reload();
+    if (r.error) return fail(r.error); toast('Commande annulée, stock remis en vente' + await mail('status', note || null)); reload();
   });
   $('#shipf', el).addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -97,8 +117,12 @@ export async function orderDetail(el, id) {
     const url = opt.dataset.tpl ? opt.dataset.tpl.replace('{tracking}', encodeURIComponent(num)) : null;
     const r = await sb.from('shipments').insert({ order_id: id, carrier_id: opt.value, tracking_number: num, tracking_url: url, status: 'in_transit', shipped_at: new Date().toISOString() });
     if (r.error) return fail(r.error);
-    if (['paid', 'preparing'].includes(o.status)) await sb.rpc('set_order_status', { p_order: id, p_status: 'shipped', p_note: `Suivi : ${num}`, p_notify: true });
-    toast('Envoi enregistré'); reload();
+    let sent = '';
+    if (['paid', 'preparing'].includes(o.status)) {
+      await sb.rpc('set_order_status', { p_order: id, p_status: 'shipped', p_note: `Suivi : ${num}`, p_notify: true });
+      sent = await mail('shipped');
+    }
+    toast('Envoi enregistré' + sent); reload();
   });
 }
 

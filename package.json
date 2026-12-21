@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
-    "dompurify": "^3.5.2"
+    "dompurify": "^3.5.2",
+    "stripe": "^23.4.0"
   }
 }

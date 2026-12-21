@@ -155,6 +155,35 @@ const BN = {
     const { error } = await sb.rpc('submit_contact', { p_name: name, p_email: email, p_order: order || '', p_message: message });
     if (error) throw new Error(friendly(error));
   },
+  /* Paiement : le serveur recalcule tout (prix, remise, livraison, stock) et renvoie l'adresse Stripe */
+  async checkout(payload) {
+    const { data: { session } } = await sb.auth.getSession();
+    let res;
+    try {
+      res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(session ? { authorization: `Bearer ${session.access_token}` } : {}) },
+        body: JSON.stringify({ ...payload, locale: lang() })
+      });
+    } catch { throw Object.assign(new Error('Connexion impossible. Vérifiez votre réseau et réessayez.'), { code: 'network' }); }
+    const out = await res.json().catch(() => ({}));
+    if (res.status === 404) throw Object.assign(new Error('Le paiement en ligne n’est pas encore activé : aucune commande n’a été passée.'), { code: 'payments_disabled' });
+    if (!res.ok) throw Object.assign(new Error(out.error || 'Une erreur est survenue. Merci de réessayer.'), { code: out.code || res.status });
+    return out;
+  },
+  async deleteAccount() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Error('Connexion requise');
+    const res = await fetch('/api/account/delete', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ confirm: 'SUPPRIMER' })
+    }).catch(() => null);
+    const out = res ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok) throw new Error(out.error || 'La suppression a échoué. Merci de réessayer ou de nous écrire.');
+    BN_cancelCart(); BN.user = null;
+    await sb.auth.signOut({ scope: 'local' });
+  },
   sanitize: (html) => DOMPurify.sanitize(html, { ALLOWED_TAGS: ['p', 'h2', 'h3', 'strong', 'em', 'b', 'i', 'ul', 'ol', 'li', 'a', 'br'], ALLOWED_ATTR: ['href'] })
 };
 window.BN = BN;
@@ -169,6 +198,8 @@ async function handleEmailLinks() {
   }
   if (q.get('reset')) hash = 'nouveau-mot-de-passe';
   if (q.get('confirm')) { hash = 'compte'; notice = 'Votre adresse e-mail est confirmée. Bienvenue chez BELLA NOVA.'; }
+  if (q.get('commande')) { hash = 'merci'; BN.paidOrder = esc(q.get('commande').slice(0, 20)); }
+  if (q.get('paiement') === 'annule') { hash = 'commande'; notice = 'Paiement annulé : aucune somme n’a été prélevée. Votre panier est conservé.'; }
   if (q.get('error_description')) notice = 'Ce lien a expiré. Merci de recommencer.';
   if (q.toString()) history.replaceState(null, '', location.pathname + (hash ? '#' + hash : location.hash));
   BN.notice = notice;
@@ -177,12 +208,20 @@ async function handleEmailLinks() {
 /* ---------- Chargement initial ---------- */
 async function loadAll() {
   const out = {};
-  const [cat, pages, faq, settings] = await Promise.allSettled([
+  const [cat, pages, faq, settings, rates] = await Promise.allSettled([
     sb.from('products').select(PRODUCT_SELECT).eq('is_published', true).order('sort_order').order('created_at', { ascending: false }),
     sb.from('pages').select('slug,title,title_en,body,body_en').eq('is_published', true),
     sb.from('faq_items').select('question,answer').eq('is_published', true).order('sort_order'),
-    sb.from('settings').select('key,value')
+    sb.from('settings').select('key,value'),
+    sb.from('shipping_rates').select('id,method,name,name_en,price_cents,free_over_cents,min_days,max_days,zone:shipping_zones(countries)').eq('is_active', true).order('sort_order').order('price_cents')
   ]);
+  if (rates.status === 'fulfilled' && rates.value.data) {
+    out.shipping = rates.value.data.map((r) => ({
+      id: r.id, method: r.method, name: esc(r.name), name_en: esc(r.name_en || ''), price: r.price_cents / 100,
+      free: r.free_over_cents == null ? null : r.free_over_cents / 100, days: r.min_days && r.max_days ? `${r.min_days} à ${r.max_days}` : '',
+      countries: (r.zone && r.zone.countries) || ['FR']
+    }));
+  }
   if (cat.status === 'fulfilled' && !cat.value.error && cat.value.data.length) {
     out.catalog = mapProducts(cat.value.data, SUPABASE_URL);
     BN.realCatalog = true;
