@@ -50,6 +50,19 @@ Pour que chaque modification validée sur GitHub soit publiée automatiquement, 
 Netlify au dépôt : Netlify › Site configuration › Build & deploy › Link repository › GitHub › `Atsfaha/BellaNova`,
 puis choisir la branche principale.
 
+## Mise en ligne automatique
+
+Chaque modification fusionnée dans la branche publiée `import/site-actuel` lance le workflow
+« Mise en ligne » (`.github/workflows/deploy.yml`) : tests, puis nouvelles migrations SQL appliquées à
+Supabase, puis déploiement Netlify. Secrets à saisir une fois dans GitHub › Settings › Secrets and
+variables › Actions :
+
+| Secret | Où le trouver |
+| --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | supabase.com › Account › Access Tokens › Generate new token |
+| `SUPABASE_DB_PASSWORD` | Mot de passe de la base choisi à la création du projet (Project Settings › Database pour le réinitialiser) |
+| `NETLIFY_BUILD_HOOK` | Netlify › Site configuration › Build & deploy › Build hooks › Add build hook (branche `import/site-actuel`) |
+
 ## Secrets
 
 Aucune clé secrète ne doit être enregistrée dans ce dépôt. Les fichiers `.env` sont ignorés par Git.
