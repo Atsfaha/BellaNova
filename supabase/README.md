@@ -28,7 +28,7 @@ une annulation remet exactement en stock ce qui avait été retiré.
 ## Installation sur Supabase (une seule fois)
 
 1. Créer un projet sur [supabase.com](https://supabase.com), région Europe (Paris ou Francfort).
-2. Ouvrir **SQL Editor**, puis coller et exécuter dans l'ordre le contenu des 4 fichiers de `migrations/`, puis `seed.sql`.
+2. Ouvrir **SQL Editor**, coller tout le contenu de `install.sql` (les 4 migrations + `seed.sql` réunis) et cliquer sur **Run**, une seule fois.
    (Ou, pour un développeur : `supabase link` puis `supabase db push`.)
 3. **Authentication › Providers › Email** : activer, avec confirmation de l'adresse e-mail.
 4. **Authentication › URL Configuration** : mettre l'adresse du site (ex. `https://bellanovaa.netlify.app`) dans *Site URL*.
