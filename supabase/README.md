@@ -45,6 +45,9 @@ de la même façon dans **SQL Editor**. Elles peuvent être relancées sans risq
 | Fichier | Contenu |
 | --- | --- |
 | `…0500_site_public.sql` | Sous-catégories du menu, formulaire de contact, limitation anti-abus de la newsletter |
+| `…0600_back_office.sql` | Historique du stock de départ créé depuis le back-office |
+
+`install.sql` réunit toujours toutes les migrations + `seed.sql`, pour une base neuve.
 
 ## Créer le premier administrateur
 
