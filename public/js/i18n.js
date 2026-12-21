@@ -4,6 +4,24 @@
    Pour corriger une traduction : modifier la phrase anglaise dans EN ci-dessous. */
 (function(){
 const EN={
+/* ——— Compte client et formulaires connectés (étape 3) ——— */
+"Se connecter":"Sign in","Mot de passe oublié ?":"Forgot your password?","J’ai déjà un compte":"I already have an account",
+"Mot de passe (8 caractères minimum)":"Password (8 characters minimum)","Je souhaite recevoir la newsletter BELLA NOVA (désinscription à tout moment).":"I would like to receive the BELLA NOVA newsletter (unsubscribe at any time).",
+"Vos données servent uniquement à gérer votre compte et vos commandes. Voir la page Données personnelles.":"Your data is only used to manage your account and orders. See our Privacy page.",
+"Mot de passe oublié":"Forgotten password","Saisissez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.":"Enter your email address and we will send you a link to choose a new password.",
+"Recevoir le lien":"Send me the link","Retour à la connexion":"Back to sign in","Vérifiez votre boîte mail":"Check your inbox",
+"Nous venons de vous envoyer un e-mail. Cliquez sur le lien qu’il contient pour continuer. Pensez à regarder dans les courriers indésirables.":"We have just sent you an email. Click the link inside to continue. Please check your spam folder too.",
+"Nouveau mot de passe":"New password","Nouveau mot de passe (8 caractères minimum)":"New password (8 characters minimum)","Enregistrer":"Save",
+"Mes adresses":"My addresses","Aucune adresse enregistrée.":"No saved address.","Ajouter une adresse":"Add an address","Type":"Type","Livraison":"Delivery","Facturation":"Billing",
+"Nom complet":"Full name","Adresse":"Address","Complément (facultatif)":"Address line 2 (optional)","Code postal":"Postcode","Ville":"City","Téléphone (facultatif)":"Phone (optional)","Téléphone":"Phone",
+"Adresse par défaut":"Default address","Enregistrer l’adresse":"Save address","Utiliser par défaut":"Set as default","Supprimer":"Remove",
+"Mes informations":"My details","Mes données personnelles":"My personal data","Télécharger mes données":"Download my data",
+"Vous pouvez télécharger toutes les données que BELLA NOVA conserve sur vous. Pour supprimer votre compte, écrivez-nous depuis la page Nous contacter.":"You can download all the data BELLA NOVA holds about you. To delete your account, write to us from the Contact page.",
+"En attente de paiement":"Awaiting payment","Payée":"Paid","En préparation":"Being prepared","Expédiée":"Shipped","Livrée":"Delivered","Annulée":"Cancelled","Remboursée":"Refunded","Remboursée en partie":"Partially refunded",
+"Merci, votre inscription est confirmée.":"Thank you, you are now subscribed.",
+"En vous inscrivant, vous acceptez de recevoir la newsletter BELLA NOVA. Désinscription à tout moment par le lien présent dans chaque e-mail.":"By subscribing, you agree to receive the BELLA NOVA newsletter. You can unsubscribe at any time using the link in every email.",
+"Merci, votre message a bien été envoyé. Nous vous répondons sous 48 heures ouvrées.":"Thank you, your message has been sent. We reply within 48 working hours.",
+"E-mail ou mot de passe incorrect.":"Incorrect email or password.",
 /* ——— En-tête, bandeaux, navigation ——— */
 "Aperçu BELLA NOVA · Articles, marques et visuels d’exemple · Aucun paiement réel":"BELLA NOVA preview · Sample items, brands and visuals · No real payment",
 "Livraison en point relais offerte dès 60 €":"Free pick-up delivery over €60",

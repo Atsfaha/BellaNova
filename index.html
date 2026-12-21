@@ -46,7 +46,7 @@
   <div class="wrap">
     <div class="news">
       <div><span class="eyebrow">Lettre d’information</span><h2>Les nouveaux arrivages, en avant-première</h2></div>
-      <form id="newsform"><label for="nl" class="sr">Adresse e-mail</label><input id="nl" type="email" required placeholder="Votre adresse e-mail"><button>S’inscrire</button></form>
+      <form id="newsform"><label for="nl" class="sr">Adresse e-mail</label><input id="nl" type="email" required placeholder="Votre adresse e-mail"><button>S’inscrire</button></form><p class="note" style="margin:10px 0 0;font-size:11px">En vous inscrivant, vous acceptez de recevoir la newsletter BELLA NOVA. Désinscription à tout moment par le lien présent dans chaque e-mail.</p>
     </div>
     <div class="fcols">
       <div><h4>Services</h4><ul><li><a href="#contact">Nous contacter</a></li><li><a href="#faq">Questions fréquentes</a></li><li><a href="#guide-tailles">Guide des tailles</a></li><li><a href="#compte">Mon compte</a></li></ul></div>
@@ -67,8 +67,8 @@
 <div class="sugg" id="sugg"></div><div class="results" id="results"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="/js/app.js"></script>
-<script src="/js/i18n.js"></script>
+<!-- Charge les données Supabase puis démarre le site (public/js/app.js et i18n.js) -->
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>
 

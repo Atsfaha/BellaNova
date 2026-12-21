@@ -116,7 +116,7 @@ const T={v:'Prêt-à-porter',c:'Chaussures',s:'Sacs',a:'Accessoires'};
 let pid=0;
 function P(o){pid++;return Object.assign({id:pid,isNew:false,compare:null},o,{colors:o.colors.map(k=>C[k])})}
 const S=(s,q)=>Object.fromEntries(s.map((x,i)=>[x,q[i]]));
-const PRODUCTS=[
+const SAMPLE_PRODUCTS=[
  P({name:'Robe portefeuille fluide',brand:'Maison Solène',g:'femme',t:'v',sub:'Robes',shape:'robe',price:49,compare:89,colors:['noir','bordeaux','chocolat'],stock:S(['XS','S','M','L'],[1,3,2,0]),isNew:true,desc:'Robe portefeuille en viscose fluide, encolure en V, ceinture à nouer. Longueur midi, tombé souple.',mat:'100 % viscose. Lavage à 30 °C, séchage à plat.',state:'Neuf avec étiquette'}),
  P({name:'Manteau droit en laine mélangée',brand:'Atelier Nord',g:'femme',t:'v',sub:'Manteaux et vestes',shape:'manteau',price:119,compare:229,colors:['camel','noir','ivoire'],stock:S(['S','M','L'],[1,2,1]),isNew:true,desc:'Manteau droit mi-long, revers crantés, deux poches à rabat. Une coupe intemporelle.',mat:'60 % laine, 40 % polyester. Nettoyage à sec.',state:'Neuf avec étiquette'}),
  P({name:'Chemise oversize en popeline',brand:'Linea',g:'femme',t:'v',sub:'Chemises et hauts',shape:'chemise',price:35,colors:['ivoire','bleu'],stock:S(['XS','S','M','L'],[2,4,3,2]),desc:'Chemise ample en popeline de coton, col classique, boutonnage nacré.',mat:'100 % coton. Lavage à 40 °C.',state:'Neuf avec étiquette'}),
@@ -146,15 +146,23 @@ const PRODUCTS=[
  P({name:'Baskets à scratch',brand:'Costa Bay',g:'enfant',t:'c',sub:'Chaussures',shape:'baskets',price:29,colors:['ivoire','rose'],stock:S(['28','29','30','31','32'],[1,2,1,0,1]),isNew:true,desc:'Baskets à fermeture scratch, semelle souple antidérapante.',mat:'Synthétique, semelle caoutchouc.',state:'Neuf en boîte'}),
  P({name:'Casquette en toile',brand:'Petit Pas',g:'enfant',t:'a',sub:'Accessoires',shape:'casquette',price:14,colors:['olive','marine'],stock:S(['Unique'],[3]),desc:'Casquette en toile de coton, réglable à l’arrière.',mat:'100 % coton.',state:'Neuf'})
 ];
+/* Catalogue réel (Supabase) dès qu'au moins un produit est publié ; sinon l'aperçu d'exemple ci-dessus. */
+const DB=window.BN_DATA||{}, BN=window.BN&&window.BN.enabled?window.BN:null;
+const REAL=!!(DB.catalog&&DB.catalog.products.length);
+const PRODUCTS=REAL?DB.catalog.products:SAMPLE_PRODUCTS;
+if(REAL){Object.assign(PHOTOS,DB.catalog.photos);DB.catalog.illustrative.forEach(u=>ILLUSTRATIVE.add(u))}
 const BRANDS=[...new Set(PRODUCTS.map(p=>p.brand))].sort();
-const byId=i=>PRODUCTS.find(p=>p.id===+i);
+const byId=i=>PRODUCTS.find(p=>String(p.id)===String(i));
 const find=n=>PRODUCTS.find(p=>p.name.startsWith(n));
 const slug=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
 /* ================= État ================= */
 let cart=[],wish=[],account=null,orders=[],sold=[];
 try{const s=JSON.parse(localStorage.getItem('bn2')||'null');if(s){({cart=[],wish=[],account=null,orders=[],sold=[]}=s);sold.forEach(([i,z,q])=>{const p=byId(i);if(p&&p.stock[z]!=null)p.stock[z]=Math.max(0,p.stock[z]-q)})}}catch(e){}
-const save=()=>{try{localStorage.setItem('bn2',JSON.stringify({cart,wish,account,orders,sold}))}catch(e){}};
+wish=wish.map(String);
+if(BN){account=BN.user;orders=orders.filter(o=>!o.real)}  /* compte réel : jamais le compte de démonstration local */
+let dbOrders=[],addresses=[],acctView='login';
+const save=()=>{try{localStorage.setItem('bn2',JSON.stringify({cart,wish,account:BN?null:account,orders,sold}))}catch(e){};if(BN&&BN.user)BN.saveCart(cart)};
 const eur=n=>n.toFixed(2).replace('.',',')+' €';
 const total=p=>Object.values(p.stock).reduce((a,b)=>a+b,0);
 const $=id=>document.getElementById(id);
@@ -185,7 +193,7 @@ function card(p,i=0){
   const flag=t===0?'<span class="flag">Épuisé</span>':t===1?'<span class="flag">Pièce unique</span>':p.compare?`<span class="flag p">−${Math.round((1-p.price/p.compare)*100)} %</span>`:p.isNew?'<span class="flag">Nouveauté</span>':'';
   return `<article class="card reveal" style="animation-delay:${Math.min(i,8)*50}ms">
   <div class="frame"><a href="#produit-${p.id}" class="img" aria-label="${p.name}"><div class="v v1">${media(p,0,0)}</div><div class="v v2">${media(p,p.colors.length>1?1:0,1)}</div>${flag}</a>
-  <button class="heart ${wish.includes(p.id)?'on':''}" data-wish="${p.id}" aria-label="Ajouter aux favoris">${heartSVG}</button>
+  <button class="heart ${wish.includes(String(p.id))?'on':''}" data-wish="${p.id}" aria-label="Ajouter aux favoris">${heartSVG}</button>
   ${t?`<div class="add"><span class="lbl">${sizes.length>1?'Ajout rapide · choisir la taille':'Ajout rapide'}</span>${sizes.map(s=>`<button data-quick="${p.id}" data-size="${s}" ${p.stock[s]?'':'disabled'}>${s==='Unique'?'Ajouter au panier':s}</button>`).join('')}</div>`:''}</div>
   <a href="#produit-${p.id}" class="meta"><span class="brand">${p.brand}</span><span class="name">${p.name}, ${p.colors[0].n.toLowerCase()}</span></a>
   ${priceHTML(p)}${p.colors.length>1?`<span class="more">+${p.colors.length-1} couleur${p.colors.length>2?'s':''}</span>`:''}</article>`;
@@ -208,7 +216,7 @@ function catOf(p){
   if(p.g==='enfant')return p.sub;
   return ({'Chemises et hauts':'Tops et chemises','Mailles':p.g==='homme'?'Pulls et sweats':'Tops et chemises','Pantalons et jupes':'Pantalons et jeans','Pantalons':'Pantalons et jeans','Manteaux et vestes':'Vestes et manteaux'})[p.sub]||p.sub;
 }
-function bagType(p){return p.shape==='bandouliere'?'Sacs bandoulière':p.shape==='portefeuille'?'Portefeuilles':p.shape==='sacados'?'Sacs à dos':'Sacs à main'}
+function bagType(p){const s=p.bagShape||p.shape;return s==='bandouliere'?'Sacs bandoulière':s==='portefeuille'?'Portefeuilles':s==='sacados'?'Sacs à dos':'Sacs à main'}
 const SUBINTRO='Une sélection de pièces de marques authentiques, vérifiées une à une.';
 const GL={femme:'Femme',homme:'Homme',enfant:'Enfant'};
 const GTYPE={c:'Chaussures',s:'Sacs',a:'Accessoires'};
@@ -334,7 +342,7 @@ function product(id){
     <div class="choose"><h4>Couleur <span>${p.colors[sel.color].n}</span></h4><div class="swatchrow">${p.colors.map((c,i)=>`<button class="${i===sel.color?'on':''}" data-color="${i}" style="background:${c.hex}" aria-label="${c.n}"></button>`).join('')}</div></div>
     ${single?'':`<div class="choose"><h4>Taille <a href="#guide-tailles" class="ul" style="font-size:10px">Guide des tailles</a></h4><div class="sizes">${sizes.map(s=>`<button class="size ${sel.size===s?'on':''} ${p.stock[s]===0?'out':''}" data-size="${s}" ${p.stock[s]===0?'disabled':''} aria-label="Taille ${s}${p.stock[s]===0?', épuisée':''}">${s}</button>`).join('')}</div></div>`}
     <div class="stockline ${stock[0]}"><i></i>${stock[1]}</div>
-    <div class="ctas"><button class="btn" id="add" ${!left?'disabled':''}>Ajouter au panier</button><button class="heart2 ${wish.includes(p.id)?'on':''}" data-wish="${p.id}" aria-label="Ajouter aux favoris">${heartSVG}</button></div>
+    <div class="ctas"><button class="btn" id="add" ${!left?'disabled':''}>Ajouter au panier</button><button class="heart2 ${wish.includes(String(p.id))?'on':''}" data-wish="${p.id}" aria-label="Ajouter aux favoris">${heartSVG}</button></div>
     <div class="share"><span>Partager</span><button data-copy="${shareURL('produit-'+p.id)}">${ICON.link}Copier le lien</button></div>
     <div class="perks"><span>${STAR} Article authentique · ${p.state}</span><span>${STAR} Livraison en point relais, offerte dès ${FREE} €</span><span>${STAR} 14 jours pour changer d’avis</span></div>
     <div class="acc"><details open><summary>Description</summary><p>${p.desc}</p></details><details><summary>Composition et entretien</summary><p>${p.mat}</p></details><details><summary>Livraison et retours</summary><p>Livraison uniquement en point relais en France métropolitaine : ${eur(SHIPPING)}, offerte dès ${FREE} €. Expédition sous 1 à 2 jours ouvrés. Retours acceptés sous 14 jours après réception.</p></details><details><summary>Authenticité</summary><p>BELLA NOVA est un revendeur indépendant. Cet article provient d’un fournisseur identifié dont nous conservons la facture.</p></details></div>
@@ -342,7 +350,7 @@ function product(id){
   <section style="padding-bottom:90px"><div class="shead"><h2>Vous aimerez aussi</h2></div><div class="grid">${rel.map(card).join('')}</div></section></div>`;
 }
 
-function brandsPage(){return `<section class="cathead wrap"><div class="crumbs"><a href="#accueil">Accueil</a> · Nos marques</div><h1>Nos marques</h1><p class="intro">BELLA NOVA est un revendeur indépendant, non affilié aux marques qu’il propose. Les marques ci-dessous sont des exemples pour cet aperçu.</p></section><div class="wrap"><div class="brands">${BRANDS.map(b=>{const n=PRODUCTS.filter(p=>p.brand===b).length;return `<a href="#marque-${slug(b)}"><b>${b}</b><span>${n} article${n>1?'s':''}</span></a>`}).join('')}</div></div>`}
+function brandsPage(){return `<section class="cathead wrap"><div class="crumbs"><a href="#accueil">Accueil</a> · Nos marques</div><h1>Nos marques</h1><p class="intro">BELLA NOVA est un revendeur indépendant, non affilié aux marques qu’il propose. ${REAL?'':'Les marques ci-dessous sont des exemples pour cet aperçu.'}</p></section><div class="wrap"><div class="brands">${BRANDS.map(b=>{const n=PRODUCTS.filter(p=>p.brand===b).length;return `<a href="#marque-${slug(b)}"><b>${b}</b><span>${n} article${n>1?'s':''}</span></a>`}).join('')}</div></div>`}
 function wishPage(){const items=wish.map(byId).filter(Boolean);return `<section class="cathead wrap"><h1>Mes favoris</h1><p class="intro">${items.length?'Les pièces que vous avez gardées de côté. Beaucoup sont en quantité limitée.':'Touchez le cœur sur un article pour le retrouver ici.'}</p></section><div class="wrap" style="padding-bottom:90px">${items.length?`<div class="grid">${items.map(card).join('')}</div>`:'<div class="empty"><a href="#nouveautes" class="btn line wishcta">Découvrir les nouveautés</a></div>'}</div>`}
 
 const RELAYS=[['Tabac Presse du Marché','12 rue de la République','0,4 km','Lun–sam 7h–20h'],['Pressing Étoile','3 avenue Victor Hugo','0,8 km','Lun–ven 9h–19h'],['Consigne automatique de la gare','Parvis de la gare','1,2 km','7j/7, 24h/24']];
@@ -367,24 +375,52 @@ function checkout(){
   <div class="row" style="border-top:1px solid var(--trait);padding-top:14px"><span>Sous-total</span><span>${eur(sub)}</span></div><div class="row"><span>Livraison point relais</span><span>${ship?eur(ship):'Offerte'}</span></div><div class="row" style="font-size:18px"><span>Total</span><span>${eur(sub+ship)}</span></div></aside></div></div>`;
 }
 function confirmation(){const o=orders[0];return `<div class="wrap done"><div style="width:96px">${MONO}</div><span class="eyebrow">Commande test ${o?o.num:''}</span><h1>Merci pour votre commande</h1><p style="max-width:520px;color:var(--gris);margin:0">Commande d’essai : aucun paiement n’a été effectué. Le stock a été mis à jour. Sur la vraie boutique, un e-mail de confirmation partirait maintenant.</p>${o?`<p class="note" style="text-align:left">Point relais : ${o.relay}<br>Total : ${eur(o.total)}</p>`:''}<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><a href="#compte" class="btn line">Mes commandes</a><a href="#accueil" class="btn">Continuer mes achats</a></div></div>`}
+const AFLD=(id,label,type='text',extra='')=>`<div class="fld full"><label for="${id}">${label}</label><input id="${id}" type="${type}" ${extra}></div>`;
 function accountPage(){
-  if(!account) return `<section class="cathead wrap"><h1>Mon compte</h1><p class="intro">Suivez vos commandes, gérez vos retours et retrouvez vos favoris.</p></section><div class="wrap acct">
+  const perks=`<div class="acct-perks" style="background:var(--ivoire)"><h2 style="font-size:30px">Vos avantages</h2><p style="margin:0;color:#4d4640">Suivi de commande, rétractation en ligne en deux clics, favoris sauvegardés et accès en avant-première aux nouveaux arrivages.</p></div>`;
+  if(!account&&!BN) return `<section class="cathead wrap"><h1>Mon compte</h1><p class="intro">Suivez vos commandes, gérez vos retours et retrouvez vos favoris.</p></section><div class="wrap acct">
   <form id="login" class="acct-form"><h2 style="font-size:30px">Créer un compte</h2><div class="fields"><div class="fld"><label for="afn">Prénom</label><input id="afn" required></div><div class="fld"><label for="aln">Nom</label><input id="aln" required></div><div class="fld full"><label for="aem">E-mail</label><input id="aem" type="email" required></div><div class="fld full"><label for="apw">Mot de passe</label><input id="apw" type="password" required minlength="6"></div></div><button class="btn">Créer mon compte</button><p class="note">Compte de démonstration, enregistré uniquement dans votre navigateur.</p></form>
-  <div class="acct-perks" style="background:var(--ivoire)"><h2 style="font-size:30px">Vos avantages</h2><p style="margin:0;color:#4d4640">Suivi de commande, rétractation en ligne en deux clics, favoris sauvegardés et accès en avant-première aux nouveaux arrivages.</p></div></div>`;
-  return `<section class="cathead wrap"><h1>Bonjour ${account.fn}</h1><p class="intro">${account.em}</p></section><div class="wrap" style="padding-top:10px;padding-bottom:100px;display:grid;gap:22px;max-width:900px"><h2 style="font-size:32px">Mes commandes</h2>
-  ${orders.length?orders.map(o=>`<div style="border:1px solid var(--trait);padding:22px;display:grid;gap:8px"><div class="row"><b style="font-weight:500">Commande ${o.num}</b><span>${o.date}</span></div><div style="color:var(--gris);font-size:14px">${o.items}<br>Point relais : ${o.relay}</div><div class="row"><span>En préparation (test)</span><span>${eur(o.total)}</span></div><div><button class="ul" data-retract="${o.num}" style="font-size:10px">Se rétracter</button></div></div>`).join(''):'<p style="color:var(--gris)">Aucune commande pour le moment.</p>'}
+  ${perks}</div>`;
+  if(!account){
+    const forms={
+      login:`<form id="signin" class="acct-form"><h2 style="font-size:30px">Se connecter</h2><div class="fields">${AFLD('sem','E-mail','email','required autocomplete="email"')}${AFLD('spw','Mot de passe','password','required autocomplete="current-password"')}</div><button class="btn">Se connecter</button><p class="err" id="aerr" role="alert"></p><div style="display:flex;gap:24px;flex-wrap:wrap"><button type="button" class="ul" data-acct="forgot">Mot de passe oublié ?</button><button type="button" class="ul" data-acct="signup">Créer un compte</button></div></form>`,
+      signup:`<form id="signup" class="acct-form"><h2 style="font-size:30px">Créer un compte</h2><div class="fields"><div class="fld"><label for="afn">Prénom</label><input id="afn" required autocomplete="given-name"></div><div class="fld"><label for="aln">Nom</label><input id="aln" required autocomplete="family-name"></div>${AFLD('aem','E-mail','email','required autocomplete="email"')}${AFLD('apw','Mot de passe (8 caractères minimum)','password','required minlength="8" autocomplete="new-password"')}</div><label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer"><input type="checkbox" id="anl" style="margin-top:5px"> Je souhaite recevoir la newsletter BELLA NOVA (désinscription à tout moment).</label><button class="btn">Créer mon compte</button><p class="err" id="aerr" role="alert"></p><p class="note">Vos données servent uniquement à gérer votre compte et vos commandes. Voir la page Données personnelles.</p><button type="button" class="ul" data-acct="login" style="justify-self:start">J’ai déjà un compte</button></form>`,
+      forgot:`<form id="forgot" class="acct-form"><h2 style="font-size:30px">Mot de passe oublié</h2><p style="margin:0;color:#4d4640">Saisissez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.</p><div class="fields">${AFLD('fem','E-mail','email','required autocomplete="email"')}</div><button class="btn">Recevoir le lien</button><p class="err" id="aerr" role="alert"></p><button type="button" class="ul" data-acct="login" style="justify-self:start">Retour à la connexion</button></form>`,
+      sent:`<div class="acct-form"><h2 style="font-size:30px">Vérifiez votre boîte mail</h2><p style="margin:0;color:#4d4640">Nous venons de vous envoyer un e-mail. Cliquez sur le lien qu’il contient pour continuer. Pensez à regarder dans les courriers indésirables.</p><button type="button" class="ul" data-acct="login" style="justify-self:start">Retour à la connexion</button></div>`
+    };
+    return `<section class="cathead wrap"><h1>Mon compte</h1><p class="intro">Suivez vos commandes, gérez vos retours et retrouvez vos favoris.</p></section><div class="wrap acct">${forms[acctView]||forms.login}${perks}</div>`;
+  }
+  const all=[...dbOrders,...orders];
+  const box='border:1px solid var(--trait);padding:22px;display:grid;gap:8px';
+  const ordersHTML=all.length?all.map(o=>`<div style="${box}"><div class="row"><b style="font-weight:500">Commande ${o.num}</b><span>${o.date}</span></div><div style="color:var(--gris);font-size:14px">${o.items}${o.relay?`<br>${o.real?'':'Point relais : '}${o.relay}`:''}${(o.tracking||[]).map(k=>`<br>Suivi : ${k.url?`<a class="ul" href="${k.url}" target="_blank" rel="noopener">${k.n}</a>`:k.n}`).join('')}</div><div class="row"><span>${o.real?o.status:'En préparation (test)'}</span><span>${eur(o.total)}</span></div>${!o.real||o.canReturn?`<div><button class="ul" data-retract="${o.real?o.id:o.num}" style="font-size:10px">Se rétracter</button></div>`:''}</div>`).join(''):'<p style="color:var(--gris)">Aucune commande pour le moment.</p>';
+  if(!account.real) return `<section class="cathead wrap"><h1>Bonjour ${account.fn}</h1><p class="intro">${account.em}</p></section><div class="wrap" style="padding-top:10px;padding-bottom:100px;display:grid;gap:22px;max-width:900px"><h2 style="font-size:32px">Mes commandes</h2>
+  ${ordersHTML}
   <div style="display:flex;gap:24px"><a href="#favoris" class="ul">Mes favoris (${wish.length})</a><button class="ul" id="logout">Se déconnecter</button></div></div>`;
+  const addrHTML=addresses.length?addresses.map(a=>`<div style="${box}"><div class="row"><b style="font-weight:500">${a.kind==='billing'?'Facturation':'Livraison'}${a.is_default?' · par défaut':''}</b><span><button class="ul" data-deladdr="${a.id}" style="font-size:10px">Supprimer</button></span></div><div style="color:var(--gris);font-size:14px">${a.full_name}<br>${a.line1}${a.line2?'<br>'+a.line2:''}<br>${a.postal_code} ${a.city}${a.phone?'<br>'+a.phone:''}</div>${a.is_default?'':`<div><button class="ul" data-defaddr="${a.id}" style="font-size:10px">Utiliser par défaut</button></div>`}</div>`).join(''):'<p style="color:var(--gris)">Aucune adresse enregistrée.</p>';
+  return `<section class="cathead wrap"><h1>Bonjour ${account.fn}</h1><p class="intro">${account.em}</p></section><div class="wrap" style="padding-top:10px;padding-bottom:100px;display:grid;gap:22px;max-width:900px">
+  <h2 style="font-size:32px">Mes commandes</h2>${ordersHTML}
+  <h2 style="font-size:32px;margin-top:30px">Mes adresses</h2>${addrHTML}
+  <details style="${box}"><summary style="cursor:pointer">Ajouter une adresse</summary><form id="addrf" style="display:grid;gap:18px;margin-top:18px"><div class="fields"><div class="fld full"><label for="ak">Type</label><select id="ak"><option value="shipping">Livraison</option><option value="billing">Facturation</option></select></div>${AFLD('aname','Nom complet','text','required maxlength="120" autocomplete="name"')}${AFLD('al1','Adresse','text','required maxlength="200" autocomplete="address-line1"')}${AFLD('al2','Complément (facultatif)','text','maxlength="200" autocomplete="address-line2"')}<div class="fld"><label for="acp">Code postal</label><input id="acp" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code"></div><div class="fld"><label for="acity">Ville</label><input id="acity" required maxlength="100" autocomplete="address-level2"></div>${AFLD('aph','Téléphone (facultatif)','tel','maxlength="30" autocomplete="tel"')}</div><label style="display:flex;gap:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="adef"> Adresse par défaut</label><button class="btn line" style="justify-self:start">Enregistrer l’adresse</button></form></details>
+  <h2 style="font-size:32px;margin-top:30px">Mes informations</h2>
+  <form id="proff" style="display:grid;gap:18px"><div class="fields"><div class="fld"><label for="pfn">Prénom</label><input id="pfn" required maxlength="80" value="${account.fn}"></div><div class="fld"><label for="pln">Nom</label><input id="pln" required maxlength="80" value="${account.ln}"></div>${AFLD('pph','Téléphone','tel',`maxlength="30" value="${account.ph||''}"`)}</div><button class="btn line" style="justify-self:start">Enregistrer</button></form>
+  <h2 style="font-size:32px;margin-top:30px">Mes données personnelles</h2><p style="margin:0;color:#4d4640">Vous pouvez télécharger toutes les données que BELLA NOVA conserve sur vous. Pour supprimer votre compte, écrivez-nous depuis la page Nous contacter.</p><div><button class="btn line" id="exportdata">Télécharger mes données</button></div>
+  <div style="display:flex;gap:24px;margin-top:20px"><a href="#favoris" class="ul">Mes favoris (${wish.length})</a><button class="ul" id="logout">Se déconnecter</button></div></div>`;
 }
+function newPasswordPage(){return `<section class="cathead wrap"><h1>Nouveau mot de passe</h1></section><div class="wrap acct"><form id="newpw" class="acct-form"><div class="fields">${AFLD('npw','Nouveau mot de passe (8 caractères minimum)','password','required minlength="8" autocomplete="new-password"')}</div><button class="btn">Enregistrer</button><p class="err" id="aerr" role="alert"></p></form></div>`}
+async function refreshAccount(){if(!BN||!BN.user)return;try{[dbOrders,addresses]=await Promise.all([BN.orders(),BN.addresses()]);if(view()==='compte')rerender()}catch(e){}}
 const PAGES={
  'a-propos':['Notre histoire',`<p>BELLA NOVA est née d’une conviction simple : les belles pièces de marque ne devraient pas être réservées à quelques-uns.</p><p>Nous sélectionnons des vêtements, chaussures, sacs et accessoires de marques auprès de magasins de déstockage et de fournisseurs de confiance. Chaque article est vérifié avant d’être mis en ligne : authenticité, état, qualité. Nous le proposons ensuite à un prix juste, pour toute la famille.</p><p>Nos arrivages suivent les opportunités : beaucoup de pièces existent en très petite quantité, parfois en exemplaire unique.</p><h2>Nos engagements</h2><ul><li>Uniquement des articles authentiques, achetés auprès de fournisseurs identifiés.</li><li>Des descriptions honnêtes : matière, taille, état.</li><li>Des prix clairs, sans fausse promotion.</li><li>Un service attentif, de la commande au retour.</li></ul>`],
  livraison:['Livraison en point relais',`<p>Choisissez votre point relais lors de la commande. Nous ne livrons pas à domicile.</p><h2>Tarif</h2><p>${eur(SHIPPING)}, offerte dès ${FREE} € d’achat, en France métropolitaine.</p><h2>Délais</h2><p>Préparation et expédition sous 1 à 2 jours ouvrés, livraison en général sous 3 à 5 jours ouvrés. Un e-mail de suivi vous est envoyé dès l’expédition.</p><h2>Retrait</h2><p>Présentez une pièce d’identité et le code reçu. Le colis est conservé 10 jours en point relais.</p>`],
  retours:['Retours et rétractation',`<p>Vous disposez de 14 jours à compter de la réception de votre commande pour changer d’avis, sans justification.</p><h2>1. Signalez votre retour</h2><p>Cliquez sur « Se rétracter » depuis votre compte, puis confirmez. Un accusé de réception vous est envoyé par e-mail.</p><h2>2. Renvoyez l’article sous 14 jours</h2><p>Les frais de retour sont à votre charge. Nous vous conseillons un envoi suivi en point relais.</p><h2>3. Remboursement</h2><p>Sous 14 jours maximum après votre demande, frais de livraison initiaux compris, sur le moyen de paiement utilisé.</p><p style="margin-top:30px"><a href="#compte" class="btn">Se rétracter depuis mon compte</a></p>`],
  faq:['Questions fréquentes',[['Vos articles sont-ils authentiques ?','Oui. Tous nos articles proviennent de magasins de déstockage et de fournisseurs identifiés, dont nous conservons les factures.'],['Pourquoi vos prix sont-ils plus bas qu’en boutique ?','Nous achetons des fins de séries et des surplus de stock.'],['Quels moyens de paiement acceptez-vous ?','Carte bancaire, Apple Pay, Google Pay et PayPal, via un paiement sécurisé.'],['Livrez-vous à domicile ?','Non, uniquement en point relais, en France métropolitaine.'],['Combien coûte la livraison ?',`${eur(SHIPPING)}, offerte dès ${FREE} €.`],['Comment retourner un article ?','Depuis votre compte, bouton « Se rétracter ».'],['Un article a disparu du site ?','Il a probablement trouvé preneur : nos pièces sont souvent en quantité limitée.']].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')],
- contact:['Nous contacter',`<p>Nous répondons sous 48 heures ouvrées, du lundi au samedi.</p><form id="contactf" style="display:grid;gap:18px;margin-top:24px"><div class="fields"><div class="fld"><label for="cn">Nom</label><input id="cn" required></div><div class="fld"><label for="ce">E-mail</label><input id="ce" type="email" required></div><div class="fld full"><label for="co">N° de commande (facultatif)</label><input id="co"></div><div class="fld full"><label for="cm">Message</label><textarea id="cm" required rows="4"></textarea></div></div><button class="btn" style="justify-self:start">Envoyer</button><p class="note" id="cok" hidden>Message prêt. Dans cet aperçu, il n’est envoyé nulle part.</p></form>`],
+ contact:['Nous contacter',`<p>Nous répondons sous 48 heures ouvrées, du lundi au samedi.</p><form id="contactf" style="display:grid;gap:18px;margin-top:24px"><div class="fields"><div class="fld"><label for="cn">Nom</label><input id="cn" required></div><div class="fld"><label for="ce">E-mail</label><input id="ce" type="email" required></div><div class="fld full"><label for="co">N° de commande (facultatif)</label><input id="co"></div><div class="fld full"><label for="cm">Message</label><textarea id="cm" required rows="4"></textarea></div></div><button class="btn" style="justify-self:start">Envoyer</button><p class="note" id="cok" hidden>Merci, votre message a bien été envoyé. Nous vous répondons sous 48 heures ouvrées.</p><p class="err" id="cerr2" role="alert"></p></form>`],
  'guide-tailles':['Guide des tailles',`<p>Les tailles indiquées sont celles de chaque marque. Les mesures détaillées figureront sur chaque fiche produit.</p><h2>Femme</h2><p>XS = 34 · S = 36 · M = 38 · L = 40 · XL = 42</p><h2>Homme</h2><p>S = 46 · M = 48 · L = 50 · XL = 52</p><h2>Enfant</h2><p>Tailles exprimées en âge : 4 ans ≈ 104 cm · 6 ans ≈ 116 cm · 8 ans ≈ 128 cm · 10 ans ≈ 140 cm · 12 ans ≈ 152 cm.</p>`],
  paiement:['Paiement sécurisé',`<p>Sur la boutique en ligne, le paiement sera géré par Shopify : carte bancaire, Apple Pay, Google Pay et PayPal. BELLA NOVA n’a jamais accès à vos coordonnées bancaires.</p>`],
  legal:['Informations légales',`<p>Les mentions légales, les conditions générales de vente, la politique de données personnelles et les garanties légales seront publiées ici une fois complétées (SIRET, adresse, médiateur de la consommation).</p>`]
 };
+if(DB.pages)Object.entries(DB.pages).forEach(([k,v])=>{PAGES[k]=v});
+if(DB.faq)PAGES.faq=['Questions fréquentes',DB.faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')];
+if(DB.settings&&DB.settings.social)['instagram','tiktok','vinted'].forEach(n=>{const u=DB.settings.social[n];if(typeof u==='string'&&/^https:\/\//.test(u))SOCIAL[n].url=u});
 function contentPage(k){const [h,b]=PAGES[k];return `<section class="cathead wrap"><div class="crumbs"><a href="#accueil">Accueil</a> · ${h}</div><h1>${h}</h1></section><div class="wrap"><div class="prose">${b}</div></div>`}
 function notFound(){return `<div class="wrap done"><h1>Page introuvable</h1><a href="#accueil" class="btn">Retour à l’accueil</a></div>`}
 
@@ -414,7 +450,7 @@ let pendingPreset=null;
 function route(){
   const h=(location.hash||'#accueil').slice(1)||'accueil'; let html;
   clearInterval(slideTimer);
-  if(h.startsWith('marque-')){const b=BRANDS.find(x=>slug(x)===h.slice(7));if(b)VIEWS[h]={t:b,crumb:`<a href="#marques">Nos marques</a> · ${b}`,i:`Tous les articles ${b} disponibles chez BELLA NOVA. Marque d’exemple pour cet aperçu.`,f:p=>p.brand===b,chips:'g'}}
+  if(h.startsWith('marque-')){const b=BRANDS.find(x=>slug(x)===h.slice(7));if(b)VIEWS[h]={t:b,crumb:`<a href="#marques">Nos marques</a> · ${b}`,i:`Tous les articles ${b} disponibles chez BELLA NOVA.${REAL?'':' Marque d’exemple pour cet aperçu.'}`,f:p=>p.brand===b,chips:'g'}}
   if(pendingPreset&&VIEWS[h]){const f=fs(h);f.chip=null;f.new=false;f.shown=PAGE;if(pendingPreset.startsWith('sub:'))f.chip=pendingPreset.slice(4);if(pendingPreset==='new')f.new=true;} pendingPreset=null;
   if(h==='accueil') html=home();
   else if(VIEWS[h]) html=listing(h);
@@ -424,6 +460,7 @@ function route(){
   else if(h==='commande') html=checkout();
   else if(h==='merci') html=confirmation();
   else if(h==='compte') html=accountPage();
+  else if(h==='nouveau-mot-de-passe') html=newPasswordPage();
   else if(PAGES[h]) html=contentPage(h);
   else html=notFound();
   $('app').innerHTML=html;
@@ -459,7 +496,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.unpill&&f){const g=t.dataset.unpill;if(g==='max')f.max=300;else if(g==='new')f.new=false;else if(g==='stock')f.stock=false;else f[g].splice(f[g].indexOf(t.dataset.v),1);rerender();return}
   if(t.hasAttribute('data-reset')&&f){fstate[h]=null;closeAll();rerender();return}
   if(t.id==='loadmore'&&f){f.shown+=PAGE;rerender();return}
-  if(t.dataset.wish){const i=+t.dataset.wish,k=wish.indexOf(i);k<0?(wish.push(i),toast('Ajouté à vos favoris')):wish.splice(k,1);save();document.querySelectorAll(`[data-wish="${i}"]`).forEach(b=>b.classList.toggle('on',wish.includes(i)));renderCart();if(h==='favoris')rerender();return}
+  if(t.dataset.wish){const i=t.dataset.wish,k=wish.indexOf(i);k<0?(wish.push(i),toast('Ajouté à vos favoris')):wish.splice(k,1);save();if(BN)BN.toggleFavorite(i,k<0);document.querySelectorAll(`[data-wish="${i}"]`).forEach(b=>b.classList.toggle('on',wish.includes(i)));renderCart();if(h==='favoris')rerender();return}
   if(t.dataset.quick){addToCart(byId(t.dataset.quick),t.dataset.size,0);return}
   if(t.dataset.color!==undefined){sel.color=+t.dataset.color;rerender();return}
   if(t.dataset.size!==undefined&&h.startsWith('produit-')){sel.size=t.dataset.size;rerender();return}
@@ -470,8 +507,12 @@ document.addEventListener('click',e=>{
   if(t.dataset.dec!==undefined){const i=+t.dataset.dec;cart[i].qty--;if(cart[i].qty<=0)cart.splice(i,1);save();renderCart();return}
   if(t.dataset.rm!==undefined){cart.splice(+t.dataset.rm,1);save();renderCart();return}
   if(t.id==='findrelay'){const cp=$('cp').value.trim(),box=$('relays');if(!/^\d{5}$/.test(cp)){box.innerHTML='<p class="err">Saisissez un code postal à 5 chiffres.</p>';return}box.innerHTML=RELAYS.map((r,i)=>`<label class="relay ${relaySel===i?'on':''}"><input type="radio" name="relay" value="${i}" ${relaySel===i?'checked':''}><span>${r[0]}<small>${r[1]}, ${cp} · ${r[3]}</small></span><small>${r[2]}</small></label>`).join('')+'<p class="note">Points relais d’exemple pour cet aperçu.</p>';return}
-  if(t.dataset.retract){toast(`Rétractation demandée pour ${t.dataset.retract} : un accusé de réception serait envoyé par e-mail.`);return}
-  if(t.id==='logout'){account=null;save();rerender();return}
+  if(t.dataset.retract){const r=t.dataset.retract;if(BN&&/^[0-9a-f-]{36}$/.test(r)){BN.requestReturn(r,'').then(()=>toast('Demande de rétractation enregistrée. Nous revenons vers vous par e-mail.'),err=>toast(err.message))}else toast(`Rétractation demandée pour ${r} : un accusé de réception serait envoyé par e-mail.`);return}
+  if(t.id==='logout'){if(BN)BN.signOut();account=null;dbOrders=[];addresses=[];acctView='login';save();rerender();return}
+  if(t.dataset.acct){acctView=t.dataset.acct;rerender();return}
+  if(t.dataset.deladdr){BN.deleteAddress(t.dataset.deladdr).then(refreshAccount);return}
+  if(t.dataset.defaddr){BN.setDefaultAddress(t.dataset.defaddr).then(refreshAccount);return}
+  if(t.id==='exportdata'){BN.exportData().catch(err=>toast(err.message));return}
   if(t.dataset.q){$('q').value=t.dataset.q;doSearch();return}
   if(t.dataset.soon){toast(`Le compte ${NETNAME[t.dataset.soon]} de BELLA NOVA arrive bientôt.`);return}
   if(t.dataset.copy){const u=t.dataset.copy;try{navigator.clipboard.writeText(u).then(()=>toast('Lien copié'),()=>toast('Copiez ce lien : '+u))}catch(err){toast('Copiez ce lien : '+u)}return}
@@ -487,9 +528,21 @@ document.addEventListener('change',e=>{const t=e.target,h=view(),f=VIEWS[h]?fs(h
 document.addEventListener('input',e=>{if(e.target.id==='max'){$('maxv').textContent=e.target.value+' €'}if(e.target.id==='q')doSearch()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
-  if(f.id==='newsform'){f.outerHTML='<p style="margin:0;color:var(--chocolat)">Merci, votre inscription est notée (aperçu).</p>';return}
+  if(f.id==='newsform'){if(!BN){f.outerHTML='<p style="margin:0;color:var(--chocolat)">Merci, votre inscription est notée (aperçu).</p>';return}
+    if(!f.checkValidity()){f.reportValidity();return}
+    BN.subscribe($('nl').value.trim()).then(()=>{f.outerHTML='<p style="margin:0;color:var(--chocolat)">Merci, votre inscription est confirmée.</p>'},err=>toast(err.message));return}
   if(!f.checkValidity()&&f.id!=='cform'){f.reportValidity();return}
-  if(f.id==='contactf'){$('cok').hidden=false;return}
+  if(f.id==='contactf'){if(!BN){$('cok').hidden=false;return}
+    const b=f.querySelector('button');b.disabled=true;$('cerr2').textContent='';
+    BN.contact($('cn').value.trim(),$('ce').value.trim(),$('co').value.trim(),$('cm').value.trim()).then(()=>{f.reset();$('cok').hidden=false},err=>{$('cerr2').textContent=err.message}).finally(()=>{b.disabled=false});return}
+  const aerr=msg=>{const e=$('aerr');if(e)e.textContent=msg};
+  const busy=on=>{const b=f.querySelector('button.btn');if(b)b.disabled=on};
+  if(f.id==='signin'){busy(true);BN.signIn($('sem').value.trim(),$('spw').value).then(async u=>{account=u;await afterLogin();toast('Bienvenue '+u.fn);rerender()},err=>aerr(err.message)).finally(()=>busy(false));return}
+  if(f.id==='signup'){busy(true);const em=$('aem').value.trim(),nl=$('anl').checked;BN.signUp($('afn').value.trim(),$('aln').value.trim(),em,$('apw').value).then(()=>{if(nl)BN.subscribe(em).catch(()=>{});acctView='sent';rerender()},err=>aerr(err.message)).finally(()=>busy(false));return}
+  if(f.id==='forgot'){busy(true);BN.resetPassword($('fem').value.trim()).then(()=>{acctView='sent';rerender()},err=>aerr(err.message)).finally(()=>busy(false));return}
+  if(f.id==='newpw'){busy(true);BN.updatePassword($('npw').value).then(()=>{toast('Mot de passe modifié');location.hash='compte'},err=>aerr(err.message)).finally(()=>busy(false));return}
+  if(f.id==='proff'){BN.updateProfile($('pfn').value.trim(),$('pln').value.trim(),$('pph').value.trim()).then(()=>{account=BN.user;toast('Informations enregistrées');rerender()},err=>toast(err.message));return}
+  if(f.id==='addrf'){BN.saveAddress({kind:$('ak').value,full_name:$('aname').value.trim(),line1:$('al1').value.trim(),line2:$('al2').value.trim(),postal_code:$('acp').value.trim(),city:$('acity').value.trim(),phone:$('aph').value.trim(),is_default:$('adef').checked}).then(()=>{toast('Adresse enregistrée');refreshAccount()},err=>toast(err.message));return}
   if(f.id==='login'){account={fn:afn.value.trim(),ln:aln.value.trim(),em:aem.value.trim()};save();toast('Compte créé');rerender();return}
   if(f.id==='cform'){const err=$('cerr');
     if(!f.checkValidity()){err.textContent='Merci de compléter vos coordonnées et d’accepter les conditions de vente.';f.reportValidity();return}
@@ -508,5 +561,19 @@ function doSearch(){
   $('results').innerHTML=`<p class="eyebrow" style="grid-column:1/-1;margin:0">${q?`${r.length} résultat${r.length>1?'s':''}`:'Nouveautés'}</p>`+(r.length?r.slice(0,12).map(card).join(''):'<p style="grid-column:1/-1;color:var(--gris)">Aucun article trouvé. Essayez « robe », « cuir » ou le nom d’une marque.</p>');
 }
 $('results').addEventListener('click',e=>{if(e.target.closest('a'))closeAll()});
+async function afterLogin(){
+  if(!BN||!BN.user)return;
+  try{
+    const [favs,saved]=await Promise.all([BN.favorites(),BN.loadCart()]);
+    favs.forEach(id=>{if(!wish.includes(id))wish.push(id)});
+    wish.filter(id=>/^[0-9a-f-]{36}$/.test(id)&&!favs.includes(id)).forEach(id=>BN.toggleFavorite(id,true));
+    (saved||[]).forEach(l=>{if(byId(l.pid)&&!cart.some(x=>x.pid===l.pid&&x.size===l.size&&x.color===l.color))cart.push(l)});
+    cart=cart.filter(l=>byId(l.pid));save();renderCart();
+  }catch(e){}
+  await refreshAccount();
+}
+cart=cart.filter(l=>byId(l.pid));
 buildNav(); renderSocialChrome(); route();
+if(BN&&BN.user)afterLogin();
+if(BN&&BN.notice)setTimeout(()=>toast(BN.notice),400);
 document.querySelectorAll('.has-mega').forEach(m=>['mouseenter','mouseleave'].forEach(ev=>m.addEventListener(ev,()=>m.classList.remove('shut'))));
