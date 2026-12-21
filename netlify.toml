@@ -5,6 +5,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Valeurs publiques par nature (envoyées à chaque visiteur) : ne pas les traiter comme des secrets
+  SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY,VITE_STRIPE_PUBLISHABLE_KEY,SUPABASE_URL,SITE_URL,EMAIL_FROM,EMAIL_PROVIDER"
+  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "sb_publishable_E15Dni1ehIkBVCuge_1tpQ_s0pgubpf"
 
 # Fonctions serveur (paiement, webhook Stripe, e-mails, suppression de compte) : netlify/functions
 [functions]

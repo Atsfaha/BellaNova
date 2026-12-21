@@ -6,6 +6,3 @@
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://kbzikislssqhqeqtulan.supabase.co';
 export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_E15Dni1ehIkBVCuge_1tpQ_s0pgubpf';
 
-/* Clé publique Stripe (mode test). Publique elle aussi ; le paiement passe par la page hébergée
-   par Stripe, elle servira si un paiement intégré à la page est ajouté plus tard. */
-export const STRIPE_PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_51UotXFPPna6L3w1843Kl6zBVDZ1KjkvhZDDPBzGqVrdmROhyDCqcBpH1Co8PvMNV7ZHTU0O1m105QUqqm09r7bpK00DFiShWgY';
