@@ -9,7 +9,7 @@ Le site est pour l'instant un **aperçu** : les produits, marques et photos sont
 paiement réel n'est effectué. Le backend (Supabase + Stripe) est construit étape par étape :
 
 1. Remise en ordre du code, sans changement visible ✅
-2. Base de données Supabase (tables, sécurité RLS, rôles)
+2. Base de données Supabase (tables, sécurité RLS, rôles) ✅ — voir [supabase/README.md](supabase/README.md)
 3. Branchement du site public (catalogue, comptes, newsletter…)
 4. Back-office d'administration
 5. Commande et paiement Stripe en mode test
@@ -47,4 +47,5 @@ puis choisir la branche principale.
 ## Secrets
 
 Aucune clé secrète ne doit être enregistrée dans ce dépôt. Les fichiers `.env` sont ignorés par Git.
+La liste des variables nécessaires est dans [.env.example](.env.example).
 Les clés seront saisies dans Netlify (Site configuration › Environment variables).
