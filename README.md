@@ -10,7 +10,7 @@ paiement réel n'est effectué. Le backend (Supabase + Stripe) est construit ét
 
 1. Remise en ordre du code, sans changement visible ✅
 2. Base de données Supabase (tables, sécurité RLS, rôles) ✅ — voir [supabase/README.md](supabase/README.md)
-3. Branchement du site public (catalogue, comptes, newsletter…)
+3. Branchement du site public (catalogue, comptes, newsletter…) ✅
 4. Back-office d'administration
 5. Commande et paiement Stripe en mode test
 6. Tests, sécurité, documentation complète
@@ -21,7 +21,10 @@ paiement réel n'est effectué. Le backend (Supabase + Stripe) est construit ét
 | --- | --- |
 | `index.html` | Structure de la page (en-tête, pied de page, panneaux) |
 | `src/styles/main.css` | Tout le style : couleurs, typographies, mise en page |
-| `public/js/app.js` | Catalogue d'exemple, pages, panier, compte, commande test |
+| `src/main.js` | Connexion à Supabase : catalogue, comptes clients, favoris, panier, newsletter, contact |
+| `src/catalog.js` | Conversion des produits de la base pour l'affichage (testée par `npm test`) |
+| `src/config.js` | Adresse et clé publique Supabase (publiques par nature, jamais de clé secrète) |
+| `public/js/app.js` | Pages, panier, compte, commande test ; catalogue d'exemple tant qu'aucun produit n'est publié |
 | `public/js/i18n.js` | Traductions anglaises (le français reste la langue par défaut) |
 | `public/photos/` | Photos des produits et des bannières |
 | `netlify.toml` | Réglages de déploiement Netlify et en-têtes de sécurité |

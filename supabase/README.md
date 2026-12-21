@@ -31,8 +31,20 @@ une annulation remet exactement en stock ce qui avait été retiré.
 2. Ouvrir **SQL Editor**, coller tout le contenu de `install.sql` (les 4 migrations + `seed.sql` réunis) et cliquer sur **Run**, une seule fois.
    (Ou, pour un développeur : `supabase link` puis `supabase db push`.)
 3. **Authentication › Providers › Email** : activer, avec confirmation de l'adresse e-mail.
-4. **Authentication › URL Configuration** : mettre l'adresse du site (ex. `https://bellanovaa.netlify.app`) dans *Site URL*.
+4. **Authentication › URL Configuration** : mettre l'adresse du site (ex. `https://bellanovaa.netlify.app`) dans *Site URL*,
+   et ajouter dans *Redirect URLs* : `https://bellanovaa.netlify.app/**` (et `http://localhost:5173/**` pour un développeur).
+   Ces adresses servent aux liens de confirmation d'inscription et de mot de passe oublié.
+   Dans **Authentication › Providers › Email**, régler la longueur minimale du mot de passe sur 8.
 5. **Project Settings › API** : copier l'URL et la clé `anon public` dans Netlify (variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`), et la clé `service_role` dans `SUPABASE_SERVICE_ROLE_KEY` (Netlify uniquement).
+
+## Mises à jour de la base
+
+Chaque nouvelle migration (fichier `migrations/` plus récent que votre dernière installation) se colle
+de la même façon dans **SQL Editor**. Elles peuvent être relancées sans risque.
+
+| Fichier | Contenu |
+| --- | --- |
+| `…0500_site_public.sql` | Sous-catégories du menu, formulaire de contact, limitation anti-abus de la newsletter |
 
 ## Créer le premier administrateur
 

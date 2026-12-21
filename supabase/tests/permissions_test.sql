@@ -155,4 +155,20 @@ select pg_temp.ok(not exists (select 1 from public.profiles where id = '00000000
 select pg_temp.ok((select email from public.orders where id = '40000000-0000-0000-0000-000000000001') like 'supprime+%', 'RGPD : commande conservée mais anonymisée');
 
 rollback;
+
+-- ===== Contact et sous-catégories =====
+begin;
+select pg_temp.as_user('anon', null);
+select pg_temp.ok(public.submit_contact('Test', 'c@test.local', '', 'Bonjour'), 'contact : message envoyé par un visiteur');
+select public.submit_contact('Test', 'c@test.local', '', 'Bonjour 2');
+select public.submit_contact('Test', 'c@test.local', '', 'Bonjour 3');
+do $$ begin
+  perform public.submit_contact('Test', 'c@test.local', '', 'Bonjour 4');
+  raise exception 'ÉCHEC : 4e message accepté';
+exception when sqlstate 'P0429' then raise notice 'OK : contact : limité à 3 messages par heure et par adresse';
+end $$;
+select pg_temp.ok((select count(*) from public.contact_messages) = 0, 'contact : un visiteur ne peut pas lire les messages');
+select pg_temp.ok((select count(*) from public.categories where parent_id is not null) = 26, 'catalogue : 26 sous-catégories du menu');
+reset role;
+rollback;
 \echo 'Tous les tests sont passés.'
