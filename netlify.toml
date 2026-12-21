@@ -1,0 +1,39 @@
+# Configuration Netlify : Netlify lit ce fichier à chaque déploiement.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Fonctions serveur (paiement, webhook Stripe, e-mails, suppression de compte) : netlify/functions
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# En-têtes de sécurité appliqués à toutes les pages.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Les photos et scripts changent rarement : mise en cache longue des photos.
+[[headers]]
+  for = "/photos/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# Administration : jamais indexée par les moteurs de recherche
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[redirects]]
+  from = "/admin"
+  to = "/admin/"
+  status = 301
