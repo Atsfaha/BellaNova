@@ -63,6 +63,12 @@ variables › Actions :
 | `SUPABASE_DB_PASSWORD` | Mot de passe de la base choisi à la création du projet (Project Settings › Database pour le réinitialiser) |
 | `NETLIFY_BUILD_HOOK` | Netlify › Site configuration › Build & deploy › Build hooks › Add build hook (branche `import/site-actuel`) |
 
+### Auteur des modifications
+
+Le forfait gratuit de Netlify ne publie que les modifications d'un seul contributeur sur un dépôt privé.
+Les modifications faites par Claude sont donc enregistrées au nom du compte GitHub de la propriétaire
+(la mention de Claude reste dans le message de chaque modification).
+
 ## Secrets
 
 Aucune clé secrète ne doit être enregistrée dans ce dépôt. Les fichiers `.env` sont ignorés par Git.
