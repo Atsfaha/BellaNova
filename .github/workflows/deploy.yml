@@ -1,0 +1,67 @@
+# Mise en ligne automatique à chaque modification de la branche publiée (import/site-actuel) :
+# 1. les nouvelles migrations SQL sont appliquées à Supabase ;
+# 2. Netlify reconstruit le site (en plus de son propre déploiement automatique).
+# Chaque étape est sautée tant que ses secrets GitHub ne sont pas saisis
+# (GitHub › Settings › Secrets and variables › Actions) : aucune clé n'est écrite dans le dépôt.
+name: Mise en ligne
+
+on:
+  push:
+    branches: ["import/site-actuel"]
+  workflow_dispatch:
+
+concurrency:
+  group: mise-en-ligne
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  supabase:
+    needs: tests
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: kbzikislssqhqeqtulan
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secrets Supabase absents
+        if: env.SUPABASE_ACCESS_TOKEN == '' || env.SUPABASE_DB_PASSWORD == ''
+        run: echo "::notice::Migrations non appliquées automatiquement (secrets SUPABASE_ACCESS_TOKEN et SUPABASE_DB_PASSWORD à saisir dans GitHub)."
+      - uses: supabase/setup-cli@v1
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_DB_PASSWORD != ''
+        with:
+          version: latest
+      - name: Appliquer les nouvelles migrations
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_DB_PASSWORD != ''
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          # Migrations déjà installées à la main dans SQL Editor (21 déc. 2026) : marquées comme appliquées
+          supabase migration repair --status applied \
+            20261221000100 20261221000200 20261221000300 20261221000400 \
+            20261221000500 20261221000600 20261221000700
+          supabase db push --password "$SUPABASE_DB_PASSWORD"
+
+  netlify:
+    needs: supabase
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+    steps:
+      - name: Déclencher le déploiement Netlify
+        if: env.NETLIFY_BUILD_HOOK != ''
+        run: curl -fsS -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
+      - name: Lien Netlify absent
+        if: env.NETLIFY_BUILD_HOOK == ''
+        run: echo "::notice::Netlify déploie seul s'il est relié au dépôt ; pour forcer le déploiement, saisir le secret NETLIFY_BUILD_HOOK."
