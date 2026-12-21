@@ -114,8 +114,8 @@ test('webhook : remboursement transmis à la base', async () => {
   assert.equal(sb.calls[0][2].p_refunded_cents, 2000);
 });
 
-test('e-mail : rien n’est envoyé sans fournisseur configuré', async () => {
-  delete process.env.EMAIL_PROVIDER;
+test('e-mail : rien n’est envoyé sans clé configurée', async () => {
+  delete process.env.EMAIL_PROVIDER; delete process.env.EMAIL_API_KEY;
   let called = false;
   const r = await sendEmail({ to: 'a@b.c', subject: 's', html: 'h', settings: { fromEmail: 'x@y.z' } }, async () => { called = true; });
   assert.equal(r.sent, false);

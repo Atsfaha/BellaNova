@@ -102,7 +102,7 @@ Les articles d'exemple ne peuvent jamais être achetés.
 Tant que `STRIPE_SECRET_KEY` est vide, la page de commande l'indique et aucune commande ne peut être passée.
 Le passage en paiement réel se fera plus tard en remplaçant les clés test par les clés `sk_live_…`.
 
-**E-mails.** Variables `EMAIL_PROVIDER` (`brevo` ou `resend`) et `EMAIL_API_KEY` ; l'expéditeur et l'adresse
+**E-mails (Resend).** Créer un compte Resend, vérifier le nom de domaine de la boutique (Resend › Domains), créer une clé API et la saisir dans la variable Netlify `EMAIL_API_KEY` (Brevo reste possible avec `EMAIL_PROVIDER=brevo`) ; l'expéditeur et l'adresse
 qui reçoit les nouvelles commandes se règlent dans le back-office (Réglages › E-mails). E-mails envoyés :
 confirmation de commande, expédition avec lien de suivi, changement de statut, alerte nouvelle commande.
 Sans fournisseur configuré, rien n'est envoyé et l'historique de la commande l'indique.

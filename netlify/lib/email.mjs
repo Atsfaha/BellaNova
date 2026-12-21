@@ -86,10 +86,11 @@ export async function emailSettings(sb) {
 }
 
 export async function sendEmail({ to, subject, html, settings }, fetchImpl = fetch) {
-  const provider = env('EMAIL_PROVIDER').toLowerCase();
+  // Resend par défaut (choix de la boutique, 21 déc. 2026) ; EMAIL_PROVIDER=brevo pour changer
+  const provider = (env('EMAIL_PROVIDER') || 'resend').toLowerCase();
   const key = env('EMAIL_API_KEY');
-  if (!provider || !key || !settings.fromEmail || !to) {
-    console.log(`[e-mail] non envoyé (${!provider || !key ? 'fournisseur non configuré' : 'adresse manquante'}) : ${subject}`);
+  if (!key || !settings.fromEmail || !to) {
+    console.log(`[e-mail] non envoyé (${!key ? 'fournisseur non configuré' : 'adresse manquante'}) : ${subject}`);
     return { sent: false };
   }
   let res;
