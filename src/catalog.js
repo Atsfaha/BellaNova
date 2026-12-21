@@ -59,7 +59,7 @@ export function mapProducts(rows, base) {
       price: r.price_cents / 100,
       compare: r.compare_at_cents ? r.compare_at_cents / 100 : null,
       colors, stock,
-      variants: variants.map((v) => ({ id: v.id, size: v.size, color: v.color_name, stock: v.stock })),
+      variants: variants.map((v) => ({ id: v.id, size: v.size, color: v.color_name, ci: colors.findIndex((c) => c.n === esc(v.color_name)), stock: v.stock })),
       isNew: !!r.is_new,
       desc: esc(r.description || ''),
       mat: esc(r.composition || ''),

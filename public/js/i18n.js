@@ -4,6 +4,22 @@
    Pour corriger une traduction : modifier la phrase anglaise dans EN ci-dessous. */
 (function(){
 const EN={
+/* ——— Commande et paiement (étape 5) ——— */
+"Livraison":"Delivery","Livraison à domicile":"Home delivery","Livraison en point relais":"Pick-up point delivery","Adresse":"Address","Complément (facultatif)":"Address line 2 (optional)","Ville":"City",
+"Point relais souhaité (facultatif)":"Preferred pick-up point (optional)","Nom et adresse du point relais":"Pick-up point name and address",
+"Laissez vide : nous choisissons le point relais le plus proche de votre adresse et vous l’indiquons dans l’e-mail d’expédition.":"Leave empty and we will choose the pick-up point closest to your address and confirm it in the shipping email.",
+"Code promo":"Promo code","Code (facultatif)":"Code (optional)","Appliquer":"Apply","Payer":"Pay","Offerte":"Free",
+"Paiement sécurisé par Stripe : carte bancaire, Apple Pay ou Google Pay. Vous êtes redirigé(e) vers la page de paiement Stripe ; BELLA NOVA n’a jamais accès à vos coordonnées bancaires.":"Secure payment by Stripe: card, Apple Pay or Google Pay. You will be redirected to the Stripe payment page; BELLA NOVA never has access to your card details.",
+"Montant confirmé par la boutique avant le paiement.":"Amount confirmed by the shop before payment.","Redirection vers le paiement…":"Redirecting to payment…",
+"Code appliqué.":"Code applied.","Code appliqué : livraison offerte.":"Code applied: free delivery.","Ce code n’est pas valable.":"This code is not valid.","Vous avez déjà utilisé ce code.":"You have already used this code.",
+"Le paiement en ligne n’est pas encore activé : aucune commande ne peut être passée pour le moment.":"Online payment is not active yet: orders cannot be placed for the moment.",
+"Merci de compléter vos coordonnées, votre adresse et d’accepter les conditions de vente.":"Please complete your details and address, and accept the terms of sale.","Choisissez un mode de livraison.":"Please choose a delivery method.",
+"Un article de votre panier n’est plus disponible : retirez-le pour continuer.":"An item in your bag is no longer available: please remove it to continue.",
+"Aucun mode de livraison n’est encore disponible.":"No delivery method is available yet.",
+"Votre paiement a bien été transmis à Stripe. Votre commande est confirmée dès que la banque valide le paiement, en général en quelques secondes : vous recevez alors un e-mail de confirmation et la retrouvez dans votre compte.":"Your payment has been sent to Stripe. Your order is confirmed as soon as the bank approves it, usually within seconds: you will then receive a confirmation email and find it in your account.",
+"Paiement annulé : aucune somme n’a été prélevée. Votre panier est conservé.":"Payment cancelled: you have not been charged. Your bag has been kept.",
+"Supprimer mon compte":"Delete my account","Votre compte a été supprimé.":"Your account has been deleted.",
+"Vous pouvez télécharger toutes les données que BELLA NOVA conserve sur vous, ou supprimer définitivement votre compte.":"You can download all the data BELLA NOVA holds about you, or permanently delete your account.",
 /* ——— Compte client et formulaires connectés (étape 3) ——— */
 "Se connecter":"Sign in","Mot de passe oublié ?":"Forgot your password?","J’ai déjà un compte":"I already have an account",
 "Mot de passe (8 caractères minimum)":"Password (8 characters minimum)","Je souhaite recevoir la newsletter BELLA NOVA (désinscription à tout moment).":"I would like to receive the BELLA NOVA newsletter (unsubscribe at any time).",
@@ -168,7 +184,7 @@ const EN={
 "Téléphone (avis d’arrivée du colis)":"Phone (parcel arrival notice)","Votre point relais":"Your pick-up point","Code postal":"Postcode",
 "Saisissez votre code postal pour afficher les points relais proches. Sur la boutique en ligne, une carte Mondial Relay s’affichera ici.":"Enter your postcode to see nearby pick-up points. On the online shop, a Mondial Relay map will appear here.",
 "Points relais d’exemple pour cet aperçu.":"Sample pick-up points for this preview.","Paiement":"Payment",
-"Aperçu : aucun paiement n’est demandé. Sur la boutique en ligne, le paiement sécurisé sera géré par Shopify.":"Preview: no payment is requested. On the online shop, secure payment will be handled by Shopify.",
+"Aperçu : aucun paiement n’est demandé. Sur la boutique en ligne, le paiement sécurisé sera géré par Stripe.":"Preview: no payment is requested. On the online shop, secure payment will be handled by Stripe.",
 "J’ai lu et j’accepte les conditions générales de vente et la politique de retours.":"I have read and accept the terms and conditions of sale and the returns policy.",
 "Récapitulatif":"Order summary","Total":"Total",
 "Merci de compléter vos coordonnées et d’accepter les conditions de vente.":"Please complete your details and accept the terms of sale.",
@@ -220,7 +236,7 @@ const EN={
 "Message prêt. Dans cet aperçu, il n’est envoyé nulle part.":"Message ready. In this preview, it isn’t sent anywhere.",
 "Les tailles indiquées sont celles de chaque marque. Les mesures détaillées figureront sur chaque fiche produit.":"Sizes shown are each brand’s own. Detailed measurements will appear on each product page.",
 "Tailles exprimées en âge : 4 ans ≈ 104 cm · 6 ans ≈ 116 cm · 8 ans ≈ 128 cm · 10 ans ≈ 140 cm · 12 ans ≈ 152 cm.":"Sizes given by age: 4 yrs ≈ 104 cm · 6 yrs ≈ 116 cm · 8 yrs ≈ 128 cm · 10 yrs ≈ 140 cm · 12 yrs ≈ 152 cm.",
-"Sur la boutique en ligne, le paiement sera géré par Shopify : carte bancaire, Apple Pay, Google Pay et PayPal. BELLA NOVA n’a jamais accès à vos coordonnées bancaires.":"On the online shop, payment will be handled by Shopify: bank card, Apple Pay, Google Pay and PayPal. BELLA NOVA never has access to your bank details.",
+"Le paiement est géré par Stripe, prestataire de paiement certifié : carte bancaire, Apple Pay et Google Pay. BELLA NOVA n’a jamais accès à vos coordonnées bancaires.":"Payment is handled by Stripe, a certified payment provider: card, Apple Pay and Google Pay. BELLA NOVA never has access to your card details.",
 "Les mentions légales, les conditions générales de vente, la politique de données personnelles et les garanties légales seront publiées ici une fois complétées (SIRET, adresse, médiateur de la consommation).":"The legal notice, terms and conditions of sale, personal data policy and legal warranties will be published here once completed (SIRET number, address, consumer mediator).",
 "Page introuvable":"Page not found","Retour à l’accueil":"Back to home",
 "Vêtements":"Clothing","Tops et chemises":"Tops & shirts","Pantalons et jeans":"Trousers & jeans","Jupes":"Skirts","Vestes et manteaux":"Jackets & coats",

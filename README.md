@@ -12,7 +12,7 @@ paiement réel n'est effectué. Le backend (Supabase + Stripe) est construit ét
 2. Base de données Supabase (tables, sécurité RLS, rôles) ✅ — voir [supabase/README.md](supabase/README.md)
 3. Branchement du site public (catalogue, comptes, newsletter…) ✅
 4. Back-office d'administration ✅ — adresse : `/admin/`
-5. Commande et paiement Stripe en mode test
+5. Commande et paiement Stripe en mode test ✅ (à activer avec les clés, voir plus bas)
 6. Tests, sécurité, documentation complète
 
 ## Organisation des fichiers
@@ -28,6 +28,8 @@ paiement réel n'est effectué. Le backend (Supabase + Stripe) est construit ét
 | `public/js/i18n.js` | Traductions anglaises (le français reste la langue par défaut) |
 | `public/photos/` | Photos des produits et des bannières |
 | `admin/index.html`, `src/admin/` | Back-office : tableau de bord, produits, stocks, photos, commandes, clients, newsletter, contenus, réglages |
+| `netlify/functions/` | Fonctions serveur : paiement (`/api/checkout`), webhook Stripe, remboursements et e-mails (`/api/admin/order`), suppression de compte |
+| `netlify/lib/` | Code partagé des fonctions : calcul de session Stripe, e-mails, traitement des événements |
 | `netlify.toml` | Réglages de déploiement Netlify et en-têtes de sécurité |
 | `.github/workflows/ci.yml` | Vérification automatique du build à chaque envoi sur GitHub |
 
@@ -75,10 +77,43 @@ Adresse : `https://<votre-site>/admin/`. Seuls les comptes au rôle **Équipe** 
 
 Tout ce qui est enregistré apparaît sur le site public au prochain chargement de page, sans toucher au code.
 
+## Paiement Stripe et e-mails
+
+**Fonctionnement.** Le navigateur n'envoie que les articles choisis (identifiant de variante et quantité).
+La base recalcule tout (`checkout_quote`) : prix avec promotions, code promo, frais de port et seuil de
+livraison offerte, stock. La commande est créée « en attente de paiement », puis la cliente paie sur la page
+sécurisée de Stripe (aucune donnée bancaire ne passe par le site). Stripe prévient le site par webhook :
+la signature est vérifiée, le montant comparé au total, puis la commande passe « payée » et le stock est
+retiré une seule fois. Sans paiement sous 30 minutes, la commande est annulée automatiquement.
+Les articles d'exemple ne peuvent jamais être achetés.
+
+**Activer le mode test (à faire une fois) :**
+
+1. Stripe › mode test › Développeurs › Clés API : copier la clé secrète `sk_test_…`.
+2. Netlify › Site configuration › Environment variables : ajouter `STRIPE_SECRET_KEY` (la clé `sk_test_…`)
+   et `SUPABASE_SERVICE_ROLE_KEY` (Supabase › Project Settings › API Keys › clé secrète `sb_secret_…`).
+3. Stripe › Développeurs › Webhooks › Ajouter une destination : URL `https://<votre-site>/api/stripe-webhook`,
+   événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`,
+   `refund.created`, `refund.updated`. Copier le secret de signature `whsec_…` dans la variable
+   `STRIPE_WEBHOOK_SECRET` de Netlify, puis redéployer.
+4. Tester avec la carte `4242 4242 4242 4242`, une date future et n'importe quel code.
+
+Tant que `STRIPE_SECRET_KEY` est vide, la page de commande l'indique et aucune commande ne peut être passée.
+Le passage en paiement réel se fera plus tard en remplaçant les clés test par les clés `sk_live_…`.
+
+**E-mails.** Variables `EMAIL_PROVIDER` (`brevo` ou `resend`) et `EMAIL_API_KEY` ; l'expéditeur et l'adresse
+qui reçoit les nouvelles commandes se règlent dans le back-office (Réglages › E-mails). E-mails envoyés :
+confirmation de commande, expédition avec lien de suivi, changement de statut, alerte nouvelle commande.
+Sans fournisseur configuré, rien n'est envoyé et l'historique de la commande l'indique.
+
+**Remboursements.** Dans le back-office, fiche commande › Paiement et remboursement (comptes administrateur) :
+remboursement total ou partiel via Stripe. Un remboursement fait directement dans Stripe est aussi repris.
+
 ## Tests
 
 ```bash
-npm test          # conversion du catalogue
-npm run test:db   # 37 vérifications de sécurité et de stock (PostgreSQL 16 local)
+npm test          # catalogue, session Stripe, webhook, signature, e-mails (16 tests)
+npm run test:db   # 53 vérifications de sécurité, de stock, de paiement et de remboursement (PostgreSQL 16 local)
 npm run build     # build de production
 ```

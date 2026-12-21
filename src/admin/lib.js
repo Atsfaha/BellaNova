@@ -38,3 +38,16 @@ export const STATUS = {
 export const pill = (txt, cls = '') => `<span class="pill ${cls}">${esc(txt)}</span>`;
 export const ctx = { user: null, role: null };
 export const isAdmin = () => ctx.role === 'admin';
+
+/* Appel des fonctions serveur Netlify (remboursement, e-mails) avec la session de l'administratrice */
+export async function api(path, body) {
+  const { data: { session } } = await sb.auth.getSession();
+  let res;
+  try {
+    res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${session ? session.access_token : ''}` }, body: JSON.stringify(body) });
+  } catch { throw new Error('Serveur injoignable'); }
+  const out = await res.json().catch(() => ({}));
+  if (res.status === 404) throw new Error('Fonctions serveur indisponibles (site non déployé sur Netlify).');
+  if (!res.ok) throw new Error(out.error || `Erreur ${res.status}`);
+  return out;
+}

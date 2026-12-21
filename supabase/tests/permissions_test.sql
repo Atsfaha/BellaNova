@@ -171,4 +171,72 @@ select pg_temp.ok((select count(*) from public.contact_messages) = 0, 'contact :
 select pg_temp.ok((select count(*) from public.categories where parent_id is not null) = 26, 'catalogue : 26 sous-catégories du menu');
 reset role;
 rollback;
+
+-- ===== Paiement : prix recalculé côté serveur =====
+begin;
+select set_config('request.jwt.claims', '{}', true);
+insert into public.brands (id, slug, name) values ('10000000-0000-0000-0000-000000000009', 'marque-paiement', 'Marque paiement');
+insert into public.products (id, slug, brand_id, gender, name, price_cents, is_published)
+values ('20000000-0000-0000-0000-000000000009', 'sac-test', '10000000-0000-0000-0000-000000000009', 'femme', 'Sac test', 4000, true),
+       ('20000000-0000-0000-0000-000000000008', 'exemple', null, 'femme', 'Exemple', 1000, true);
+update public.products set is_sample = true where id = '20000000-0000-0000-0000-000000000008';
+insert into public.product_variants (id, product_id, sku, size, color_name, stock) values
+  ('30000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000009', 'ST-U', 'Unique', 'Noir', 3),
+  ('30000000-0000-0000-0000-000000000008', '20000000-0000-0000-0000-000000000008', 'EX-U', 'Unique', 'Noir', 3);
+insert into public.promotions (id, name, percent_off) values ('50000000-0000-0000-0000-000000000001', 'Soldes', 25);
+insert into public.promotion_targets (promotion_id, product_id) values ('50000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000009');
+insert into public.discount_codes (code, kind, value, min_subtotal_cents) values ('BIENVENUE10', 'percent', 10, 0), ('GROS', 'amount', 1000, 50000);
+
+do $$ begin
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  set local role anon;
+  perform public.checkout_quote('{"items":[{"variant_id":"30000000-0000-0000-0000-000000000009","quantity":1}]}');
+  raise exception 'ÉCHEC : un visiteur appelle le calcul de commande directement';
+exception when insufficient_privilege then raise notice 'OK : paiement : calcul réservé au serveur';
+end $$;
+
+select pg_temp.as_user('service_role', null);
+create temp table q as select public.checkout_quote(jsonb_build_object(
+  'items', jsonb_build_array(jsonb_build_object('variant_id','30000000-0000-0000-0000-000000000009','quantity',2)),
+  'country','FR','code','bienvenue10')) as r;
+select pg_temp.ok((select (r->>'subtotal_cents')::int from q) = 6000, 'paiement : promotion appliquée au prix (2 × 30 €)');
+select pg_temp.ok((select (r->>'discount_cents')::int from q) = 600, 'paiement : code promo de 10 %');
+select pg_temp.ok((select (r->>'shipping_cents')::int from q) = 0, 'paiement : livraison offerte dès 60 €');
+select pg_temp.ok((select (r->>'total_cents')::int from q) = 5400, 'paiement : total calculé par le serveur');
+select pg_temp.ok((select r->>'order_id' from q) is null, 'paiement : simple calcul, aucune commande créée');
+select pg_temp.ok((select (public.checkout_quote('{"items":[{"variant_id":"30000000-0000-0000-0000-000000000009","quantity":1}],"code":"GROS"}')->'code'->>'ok')::boolean) = false, 'paiement : minimum d’achat du code respecté');
+select pg_temp.ok((select (public.checkout_quote('{"items":[{"variant_id":"30000000-0000-0000-0000-000000000009","quantity":1}]}')->>'shipping_cents')::int) = 490, 'paiement : frais de port sous le seuil');
+do $$ begin
+  perform public.checkout_quote('{"items":[{"variant_id":"30000000-0000-0000-0000-000000000009","quantity":4}]}');
+  raise exception 'ÉCHEC : quantité supérieure au stock acceptée';
+exception when sqlstate 'P0409' then raise notice 'OK : paiement : stock vérifié avant le paiement';
+end $$;
+do $$ begin
+  perform public.checkout_quote('{"items":[{"variant_id":"30000000-0000-0000-0000-000000000008","quantity":1}]}');
+  raise exception 'ÉCHEC : article d''exemple vendable';
+exception when sqlstate 'P0409' then raise notice 'OK : paiement : les articles d’exemple ne sont jamais vendus';
+end $$;
+create temp table c as select public.checkout_quote(jsonb_build_object(
+  'items', jsonb_build_array(jsonb_build_object('variant_id','30000000-0000-0000-0000-000000000009','quantity',2)),
+  'email','Client@Test.local','code','BIENVENUE10',
+  'shipping_address', jsonb_build_object('full_name','Client Test','line1','1 rue Test','postal_code','75001','city','Paris','country','FR')), true) as r;
+reset role;
+select pg_temp.ok((select total_cents from public.orders where id = (select (r->>'order_id')::uuid from c)) = 5400
+  and (select status from public.orders where id = (select (r->>'order_id')::uuid from c)) = 'pending_payment', 'paiement : commande créée en attente de paiement');
+select pg_temp.ok((select stock from public.product_variants where id = '30000000-0000-0000-0000-000000000009') = 3, 'paiement : stock inchangé tant que le paiement n’est pas confirmé');
+select pg_temp.as_user('service_role', null);
+select public.confirm_order_payment((select (r->>'order_id')::uuid from c), 'pi_test_1');
+select public.confirm_order_payment((select (r->>'order_id')::uuid from c), 'pi_test_1');
+reset role;
+select pg_temp.ok((select stock from public.product_variants where id = '30000000-0000-0000-0000-000000000009') = 1, 'paiement : stock retiré une seule fois même si Stripe renvoie l’événement');
+select pg_temp.ok((select uses_count from public.discount_codes where code = 'BIENVENUE10') = 1, 'paiement : utilisation du code comptée');
+select pg_temp.as_user('service_role', null);
+select pg_temp.ok((public.checkout_quote('{"items":[{"variant_id":"30000000-0000-0000-0000-000000000009","quantity":1}],"email":"client@test.local","code":"BIENVENUE10"}')->'code'->>'ok')::boolean = false, 'paiement : code à usage unique par cliente');
+select public.record_refund('pi_test_1', 2000, 're_1', 2000, 'succeeded');
+select public.record_refund('pi_test_1', 2000, 're_1', 2000, 'succeeded');
+reset role;
+select pg_temp.ok((select refunded_cents from public.orders where stripe_payment_intent_id = 'pi_test_1') = 2000
+  and (select status from public.orders where stripe_payment_intent_id = 'pi_test_1') = 'partially_refunded'
+  and (select count(*) from public.refunds) = 1, 'remboursement : enregistré une seule fois, statut « remboursée en partie »');
+rollback;
 \echo 'Tous les tests sont passés.'
